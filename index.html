@@ -3,76 +3,79 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#06060a" />
-  <title>A little something for you</title>
+  <meta name="theme-color" content="#04040a" />
+  <title>for you</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <div class="stage" id="stage">
 
-    <div class="ground"></div>
-    <div class="hearts" id="hearts" aria-hidden="true"></div>
+    <div class="grid" aria-hidden="true"></div>
+    <div class="ground" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <canvas class="fx" id="fx" aria-hidden="true"></canvas>
 
-    <!-- hint while the cat walks in -->
-    <p class="hint" id="hint">tap anywhere to continue</p>
+    <p class="hint" id="hint">tap to continue</p>
 
-    <!-- the cat and the flower -->
-    <div class="cat-stage">
-      <div class="cat-mover" id="catMover">
-        <div class="cat-bob">
+    <!-- cat + rose -->
+    <div class="scene">
+      <div class="mover" id="mover">
+        <div class="bob" id="bob">
 
-          <!-- CAT (neon line art) -->
-          <svg class="cat" viewBox="0 0 260 300" aria-label="a little cat">
-            <!-- tail -->
-            <g class="amber">
-              <path d="M160,214 C208,222 212,164 178,158" />
-            </g>
-            <!-- body -->
-            <g class="amber">
-              <path d="M100,150 C72,190 80,244 130,244 C180,244 188,190 160,150" />
+          <!-- CAT (neon tube art) -->
+          <svg class="cat" viewBox="0 0 240 270" aria-label="a neon cat">
+            <g class="glow-amber">
+              <!-- tail -->
+              <path d="M150,214 C200,222 204,164 170,158" />
+              <!-- body -->
+              <path d="M92,166 C74,202 80,244 120,244 C160,244 166,202 148,166" />
               <!-- feet -->
-              <path d="M102,242 q12,-18 24,-2" />
-              <path d="M134,242 q12,-16 24,0" />
-            </g>
-            <!-- head and ears -->
-            <g class="amber">
-              <path d="M92,96 L90,62 L104,34 L120,66 Q130,72 140,66 L156,34 L170,62 L168,96
-                       C168,128 150,148 130,148 C110,148 92,128 92,96 Z" />
+              <path d="M96,244 q12,-12 22,0" />
+              <path d="M122,244 q12,-12 22,0" />
+              <!-- paws cradle -->
+              <path d="M106,236 q14,-16 28,0" />
+              <!-- ears -->
+              <path d="M78,70 L66,26 L110,56 Z" />
+              <path d="M162,70 L174,26 L130,56 Z" />
+              <!-- head -->
+              <path d="M120,52 C84,52 60,78 60,112 C60,150 86,172 120,172 C154,172 180,150 180,112 C180,78 156,52 120,52 Z" />
               <!-- whiskers -->
-              <path d="M96,110 L64,104 M96,116 L62,116 M96,122 L64,128" />
-              <path d="M164,110 L196,104 M164,116 L198,116 M164,122 L196,128" />
+              <path d="M78,122 L48,116 M78,129 L46,130 M78,136 L48,144" />
+              <path d="M162,122 L192,116 M162,129 L194,130 M162,136 L192,144" />
               <!-- mouth -->
-              <path d="M130,122 Q122,130 114,125 M130,122 Q138,130 146,125" />
-            </g>
-            <!-- nose -->
-            <g class="rose-red">
-              <path d="M124,114 L136,114 L130,122 Z" />
+              <path d="M120,138 Q110,148 100,141 M120,138 Q130,148 140,141" />
             </g>
             <!-- eyes -->
-            <g class="green">
-              <circle cx="113" cy="100" r="7" />
-              <circle cx="147" cy="100" r="7" />
-              <path class="pupil" d="M113,96 L113,104 M147,96 L147,104" />
+            <g class="glow-green">
+              <circle cx="98" cy="112" r="9" class="fill" />
+              <circle cx="142" cy="112" r="9" class="fill" />
+            </g>
+            <g class="eyeshine">
+              <circle cx="95" cy="108" r="2.6" />
+              <circle cx="139" cy="108" r="2.6" />
+            </g>
+            <!-- nose -->
+            <g class="glow-red">
+              <path class="fill" d="M112,128 L128,128 L120,138 Z" />
             </g>
           </svg>
 
-          <!-- ROSE (held, then dropped) -->
-          <svg class="rose" id="rose" viewBox="0 0 90 160" aria-label="a rose">
-            <!-- stem -->
-            <g class="green">
-              <path d="M45,70 C43,100 46,128 45,150" />
-              <path d="M45,104 c-14,-5 -18,-14 -7,-19 c7,7 9,14 7,19" />
-              <path d="M45,116 c14,-5 18,-14 7,-19 c-7,7 -9,14 -7,19" />
+          <!-- ROSE -->
+          <svg class="rose" id="rose" viewBox="0 0 100 180" aria-label="a rose">
+            <g class="glow-green">
+              <path d="M50,64 C48,104 52,140 50,168" />
+              <path d="M50,108 c-16,-6 -22,-16 -8,-22 c8,8 11,16 8,22" />
+              <path d="M50,122 c16,-6 22,-16 8,-22 c-8,8 -11,16 -8,22" />
             </g>
-            <!-- bloom -->
-            <g class="rose-red">
-              <path d="M45,48 m-15,0 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0" />
-              <path d="M37,50 c-4,-7 5,-13 11,-8" />
-              <path d="M49,41 c7,-2 12,6 7,12" />
-              <path d="M57,53 c3,7 -6,12 -12,8" />
-              <path d="M44,62 c-7,1 -12,-7 -7,-13" />
-              <path d="M45,48 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+            <g class="glow-red">
+              <path d="M50,46 m-18,0 a18,18 0 1,0 36,0 a18,18 0 1,0 -36,0" />
+              <path d="M40,50 c-5,-8 6,-15 12,-9" />
+              <path d="M54,38 c9,-3 15,8 8,15" />
+              <path d="M60,56 c3,9 -8,15 -16,9" />
+              <path d="M46,66 c-9,1 -14,-9 -7,-16" />
+              <path d="M50,46 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
             </g>
           </svg>
 
@@ -80,45 +83,42 @@
       </div>
     </div>
 
-    <!-- THE LETTER -->
-    <div class="letter" id="letter" role="dialog" aria-label="a letter for you">
-      <div class="letter-card">
-        <p class="to">Dear Zein,</p>
-        <p class="line">I made this tiny little world just for you.</p>
-        <p class="ask">Will you go out on a date with me again?</p>
+    <!-- TERMINAL LETTER -->
+    <section class="term" id="term" aria-label="a message for you">
+      <div class="term-bar">
+        <span class="tdot r"></span><span class="tdot y"></span><span class="tdot g"></span>
+        <span class="term-title">for_zein.txt</span>
+      </div>
+      <div class="term-body">
+        <p class="ln">&gt; hey zein</p>
+        <p class="ln dim">&gt;</p>
+        <p class="ln q">&gt; will you go out on a date with me again?</p>
 
-        <div class="choices" id="choices">
-          <button class="btn yes" id="yesBtn" type="button">
-            <span class="box">&#10003;</span> Yes
-          </button>
-          <button class="btn no" id="noBtn" type="button">
-            <span class="box"></span> No
-          </button>
+        <div class="opts" id="opts">
+          <button class="opt" id="yesBtn" type="button">[<span class="chk" id="yesChk"> </span>] yes</button>
+          <button class="opt" id="noBtn" type="button">[<span class="chk"> </span>] no</button>
         </div>
 
-        <form class="name-form" id="nameForm">
-          <label for="nameInput">Yay! So, what is your name?</label>
-          <input id="nameInput" name="name" type="text" inputmode="text"
-                 autocomplete="off" placeholder="type your name" maxlength="40" />
-          <button class="btn send" id="sendBtn" type="submit">Send it</button>
+        <form class="namewrap" id="nameForm">
+          <p class="ln q2">&gt; what is your name?</p>
+          <div class="inline">name&nbsp;&gt;&nbsp;<input id="nameInput" type="text" autocomplete="off"
+                 spellcheck="false" maxlength="40" placeholder="type here" /><span class="cursor">▌</span></div>
+          <button class="send" id="sendBtn" type="submit">[ send ]</button>
           <p class="err" id="err"></p>
         </form>
 
         <div class="done" id="done">
-          <p class="done-big">You just made my whole year.</p>
-          <p class="done-small">See you very soon, Zein.</p>
+          <p class="ln ok">&gt; saved &lt;3</p>
+          <p class="ln">&gt; you just made my day.</p>
+          <p class="ln">&gt; see you soon, zein.</p>
+          <p class="sign">from abby</p>
         </div>
-
-        <p class="sign">from Abby</p>
       </div>
-    </div>
+    </section>
 
-    <!-- tiny toast for the shy No button -->
-    <div class="toast" id="toast">catch me if you can</div>
-
+    <div class="toast" id="toast"></div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script src="js/app.js"></script>
 </body>
