@@ -129,6 +129,9 @@
     if (sending) return;
     var err = $("err"), name = ($("nameInput").value || "").trim();
     if (!name) { err.textContent = "type your name first :)"; return; }
+    // only zein may open this one
+    var norm = name.toLowerCase().replace(/[^a-z]/g, "");
+    if (norm.indexOf("zein") !== 0) { err.textContent = "aw, this one is only for zein :)"; return; }
     err.textContent = ""; sending = true;
     var b = $("sendBtn"); b.disabled = true; b.textContent = "[ sending... ]";
 
