@@ -73,14 +73,14 @@
     body.classList.add("walk");
     var m = $("mover");
     m.addEventListener("animationend", onArrived, { once: true });
-    setTimeout(onArrived, 4000);
+    setTimeout(onArrived, 3000);
   }
   var arrived = false;
   function onArrived() {
     if (arrived) return; arrived = true;
     body.classList.remove("walk"); body.classList.add("arrived");
     burst(6, { spread: 0.18 });
-    wait(600).then(function () { body.classList.add("rose-dropped"); burst(5, { spread: 0.14 }); return wait(1350); })
+    wait(450).then(function () { body.classList.add("rose-dropped"); burst(5, { spread: 0.14 }); return wait(1000); })
              .then(function () { body.classList.add("show-term"); doneIntro = true; });
   }
   function skip() {
@@ -131,11 +131,19 @@
     if (!name) { err.textContent = "type your name first :)"; return; }
     err.textContent = ""; sending = true;
     var b = $("sendBtn"); b.disabled = true; b.textContent = "[ sending... ]";
-    save(name).then(finish).catch(function (ex) {
-      console.warn("save failed, kept local copy:", ex);
-      try { localStorage.setItem("zein_reply", JSON.stringify({ name: name, answer: "yes", at: Date.now() })); } catch (_) {}
-      finish();
-    });
+
+    // optimistic: show the happy ending fast, let the save finish in the background
+    var shown = false;
+    function reveal() { if (shown) return; shown = true; finish(); }
+    var t = setTimeout(reveal, 750);
+
+    save(name)
+      .then(function () { clearTimeout(t); reveal(); })
+      .catch(function (ex) {
+        console.warn("save failed, kept local copy:", ex);
+        try { localStorage.setItem("zein_reply", JSON.stringify({ name: name, answer: "yes", at: Date.now() })); } catch (_) {}
+        clearTimeout(t); reveal();
+      });
   });
   function save(name) {
     return getDb().then(function (db) {
@@ -162,4 +170,7 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
+
+  // warm the database client in the background so "send" is instant later
+  setTimeout(function () { getDb().catch(function () {}); }, 1500);
 })();
