@@ -4,177 +4,162 @@
   var body = document.body;
   var cfg = window.APP_CONFIG || {};
   var params = new URLSearchParams(location.search);
+  var $ = function (id) { return document.getElementById(id); };
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
-  // ----- Supabase client (guarded so the page still runs with no network) -----
-  var db = null;
-  try {
-    if (window.supabase && cfg.SUPABASE_URL && cfg.SUPABASE_PUBLISHABLE_KEY) {
-      db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY);
-    }
-  } catch (e) {
-    console.warn("Supabase did not start:", e);
+  // ---- Supabase (loaded lazily so the intro never waits on a CDN) ----
+  var _dbPromise = null;
+  function getDb() {
+    if (_dbPromise) return _dbPromise;
+    _dbPromise = new Promise(function (res, rej) {
+      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_PUBLISHABLE_KEY) { rej(new Error("no config")); return; }
+      if (window.supabase) { res(window.supabase); return; }
+      var s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+      s.onload = function () { window.supabase ? res(window.supabase) : rej(new Error("sdk missing")); };
+      s.onerror = function () { rej(new Error("cdn blocked")); };
+      document.head.appendChild(s);
+    }).then(function (sb) { return sb.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY); });
+    return _dbPromise;
   }
 
-  // ----- little helpers -----
-  function $(id) { return document.getElementById(id); }
-  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  // ---- neon heart particles on canvas ----
+  var cv = $("fx"), ctx = cv.getContext("2d"), parts = [], raf = null;
+  function sizeCanvas() {
+    var d = window.devicePixelRatio || 1;
+    cv.width = innerWidth * d; cv.height = innerHeight * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  sizeCanvas();
+  addEventListener("resize", sizeCanvas);
 
-  var hearts = $("hearts");
-  function popHearts(n) {
+  function burst(n, opts) {
+    opts = opts || {};
     for (var i = 0; i < n; i++) {
-      (function (i) {
-        setTimeout(function () {
-          var h = document.createElement("span");
-          h.className = "heart";
-          h.textContent = Math.random() > .5 ? "\u2665" : "\u2764";
-          h.style.left = (38 + Math.random() * 24) + "%";
-          h.style.fontSize = (16 + Math.random() * 16) + "px";
-          h.style.animationDuration = (2.2 + Math.random() * 1.2) + "s";
-          hearts.appendChild(h);
-          setTimeout(function () { h.remove(); }, 3600);
-        }, i * 160);
-      })(i);
+      parts.push({
+        x: innerWidth * (0.5 + (Math.random() - 0.5) * (opts.spread || 0.3)),
+        y: opts.y != null ? opts.y : innerHeight * 0.74,
+        vx: (Math.random() - 0.5) * 1.1,
+        vy: -(1.3 + Math.random() * 2.1),
+        life: 0, ttl: 70 + Math.random() * 50,
+        size: 11 + Math.random() * 16,
+        hue: Math.random() < 0.5 ? "#ff4d7e" : (Math.random() < 0.5 ? "#46ff8d" : "#ffd36b")
+      });
     }
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function tick() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.life++; p.vy += 0.012; p.x += p.vx; p.y += p.vy;
+      var a = 1 - p.life / p.ttl;
+      if (a <= 0) { parts.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.shadowBlur = 14; ctx.shadowColor = p.hue;
+      ctx.fillStyle = p.hue;
+      ctx.font = p.size + "px serif";
+      ctx.fillText("\u2665", p.x, p.y);
+    }
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    if (parts.length) raf = requestAnimationFrame(tick);
+    else { raf = null; ctx.clearRect(0, 0, cv.width, cv.height); }
   }
 
-  // ----- the story timeline -----
-  var started = false;
-  var finishedIntro = false;
-
+  // ---- timeline ----
+  var started = false, doneIntro = false;
   function runIntro() {
-    if (started) return;
-    started = true;
+    if (started) return; started = true;
     body.classList.add("walk");
-
-    // when the cat finishes walking in
-    var mover = $("catMover");
-    mover.addEventListener("animationend", onArrived, { once: true });
-    // safety net in case animationend is missed
-    setTimeout(onArrived, 4200);
+    var m = $("mover");
+    m.addEventListener("animationend", onArrived, { once: true });
+    setTimeout(onArrived, 4000);
   }
-
-  var arrivedDone = false;
+  var arrived = false;
   function onArrived() {
-    if (arrivedDone) return;
-    arrivedDone = true;
-    body.classList.remove("walk");
-    body.classList.add("arrived");
-    popHearts(5);
-
-    wait(650)
-      .then(function () { body.classList.add("rose-dropped"); popHearts(3); return wait(1500); })
-      .then(function () { body.classList.add("show-letter"); finishedIntro = true; });
+    if (arrived) return; arrived = true;
+    body.classList.remove("walk"); body.classList.add("arrived");
+    burst(6, { spread: 0.18 });
+    wait(600).then(function () { body.classList.add("rose-dropped"); burst(5, { spread: 0.14 }); return wait(1350); })
+             .then(function () { body.classList.add("show-term"); doneIntro = true; });
   }
-
-  // tap anywhere to skip straight to the letter
-  function skipIntro() {
-    if (finishedIntro) return;
-    finishedIntro = true;
+  function skip() {
+    if (doneIntro) return; doneIntro = true;
     body.classList.remove("walk");
-    body.classList.add("arrived", "rose-dropped", "show-letter");
+    body.classList.add("arrived", "rose-dropped", "show-term");
   }
   $("stage").addEventListener("click", function (ev) {
-    // do not treat clicks on the letter buttons as a skip
-    if (ev.target.closest(".letter")) return;
-    if (!finishedIntro) skipIntro();
+    if (ev.target.closest(".term")) return;
+    if (!doneIntro) skip();
   });
 
-  // ----- the shy No button -----
-  var noBtn = $("noBtn");
-  var toast = $("toast");
-  var dodges = 0;
-  var toastLines = ["catch me if you can", "nope, over here", "too slow", "say yes instead", "almost"];
+  // ---- shy no ----
+  var noBtn = $("noBtn"), toast = $("toast"), nd = 0;
+  var lines = ["catch me", "nope", "too slow", "try yes", "almost", "hehe"];
   function dodge() {
-    dodges++;
-    var card = noBtn.closest(".letter-card");
-    var maxX = Math.min(120, card.clientWidth / 2 - 40);
-    var x = (Math.random() * 2 - 1) * maxX;
-    var y = (Math.random() * 2 - 1) * 42 - 10;
+    nd++;
+    var x = (Math.random() * 2 - 1) * 96, y = (Math.random() * 2 - 1) * 40 - 6;
     noBtn.style.position = "relative";
-    noBtn.style.transform = "translate(" + x.toFixed(0) + "px," + y.toFixed(0) + "px)";
-    if (dodges > 2) {
-      var s = Math.max(0.55, 1 - dodges * 0.12);
-      noBtn.style.opacity = Math.max(0.3, 1 - dodges * 0.14);
-      noBtn.style.transform += " scale(" + s.toFixed(2) + ")";
-    }
-    toast.textContent = toastLines[Math.min(dodges - 1, toastLines.length - 1)];
+    var s = Math.max(0.55, 1 - nd * 0.1);
+    noBtn.style.transform = "translate(" + x.toFixed(0) + "px," + y.toFixed(0) + "px) scale(" + s.toFixed(2) + ")";
+    noBtn.style.opacity = Math.max(0.35, 1 - nd * 0.12);
+    toast.textContent = lines[Math.min(nd - 1, lines.length - 1)];
     toast.classList.add("show");
-    clearTimeout(dodge._t);
-    dodge._t = setTimeout(function () { toast.classList.remove("show"); }, 1100);
+    clearTimeout(dodge._t); dodge._t = setTimeout(function () { toast.classList.remove("show"); }, 1000);
   }
   noBtn.addEventListener("mouseenter", dodge);
   noBtn.addEventListener("touchstart", function (e) { e.preventDefault(); dodge(); }, { passive: false });
   noBtn.addEventListener("click", function (e) { e.preventDefault(); dodge(); });
 
-  // ----- Yes -> name form -----
+  // ---- yes ----
   $("yesBtn").addEventListener("click", function () {
-    body.classList.add("show-form");
-    popHearts(6);
-    setTimeout(function () { var n = $("nameInput"); if (n) n.focus(); }, 300);
+    $("yesChk").textContent = "x";
+    $("yesBtn").classList.add("checked");
+    burst(10, { spread: 0.35 });
+    setTimeout(function () {
+      body.classList.add("show-form");
+      setTimeout(function () { var n = $("nameInput"); if (n) n.focus(); }, 250);
+    }, 260);
   });
 
-  // ----- submit the name -> save -----
+  // ---- submit ----
   var sending = false;
   $("nameForm").addEventListener("submit", function (e) {
     e.preventDefault();
     if (sending) return;
-    var err = $("err");
-    var name = ($("nameInput").value || "").trim();
-    if (name.length < 1) {
-      err.textContent = "please pop your name in first";
-      return;
-    }
-    err.textContent = "";
-    sending = true;
-    var btn = $("sendBtn");
-    btn.disabled = true;
-    btn.textContent = "sending love";
-
-    saveAnswer(name)
-      .then(function () { finish(); })
-      .catch(function (ex) {
-        console.warn("save failed, keeping a local copy:", ex);
-        try {
-          localStorage.setItem("zein_reply", JSON.stringify({ name: name, answer: "yes", at: Date.now() }));
-        } catch (_) {}
-        // the gesture matters more than the database: celebrate anyway
-        finish();
-      });
-  });
-
-  function saveAnswer(name) {
-    if (!db) return Promise.reject(new Error("no database client"));
-    return db.from("responses").insert({
-      name: name,
-      answer: "yes",
-      question: cfg.QUESTION || null,
-      user_agent: navigator.userAgent
-    }).select().then(function (res) {
-      if (res.error) throw res.error;
-      return res.data;
+    var err = $("err"), name = ($("nameInput").value || "").trim();
+    if (!name) { err.textContent = "type your name first :)"; return; }
+    err.textContent = ""; sending = true;
+    var b = $("sendBtn"); b.disabled = true; b.textContent = "[ sending... ]";
+    save(name).then(finish).catch(function (ex) {
+      console.warn("save failed, kept local copy:", ex);
+      try { localStorage.setItem("zein_reply", JSON.stringify({ name: name, answer: "yes", at: Date.now() })); } catch (_) {}
+      finish();
     });
+  });
+  function save(name) {
+    return getDb().then(function (db) {
+      return db.from("responses").insert({
+        name: name, answer: "yes", question: cfg.QUESTION || null, user_agent: navigator.userAgent
+      }).select();
+    }).then(function (r) { if (r.error) throw r.error; return r.data; });
   }
-
   function finish() {
     body.classList.add("is-done");
-    popHearts(14);
-    setTimeout(function () { popHearts(10); }, 700);
+    burst(18, { spread: 0.5 });
+    setTimeout(function () { burst(14, { spread: 0.6 }); }, 650);
+    setTimeout(function () { burst(12, { spread: 0.7 }); }, 1300);
   }
 
-  // ----- demo jumps for previewing: ?demo=letter / form / done -----
+  // ---- demo jumps ----
   var demo = params.get("demo");
-
-  window.addEventListener("load", function () {
-    if (demo === "letter") {
-      body.classList.add("arrived", "rose-dropped", "show-letter");
-    } else if (demo === "form") {
-      body.classList.add("arrived", "rose-dropped", "show-letter", "show-form");
-    } else if (demo === "done") {
-      body.classList.add("arrived", "rose-dropped", "show-letter", "is-done");
-    } else if (demo === "arrived") {
-      body.classList.add("arrived", "rose-dropped");
-    } else {
-      runIntro();
-    }
-  });
+  function boot() {
+    if (demo === "term") body.classList.add("arrived", "rose-dropped", "show-term");
+    else if (demo === "form") body.classList.add("arrived", "rose-dropped", "show-term", "show-form");
+    else if (demo === "done") body.classList.add("arrived", "rose-dropped", "show-term", "is-done");
+    else if (demo === "arrived") body.classList.add("arrived");
+    else runIntro();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();
