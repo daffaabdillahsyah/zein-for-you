@@ -1,0 +1,8 @@
+# never publish secrets
+.env
+.env.*
+*.secret
+secret*.txt
+node_modules/
+.DS_Store
+Thumbs.db
