@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#06060a" />
+  <title>A little something for you</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="stage" id="stage">
+
+    <div class="ground"></div>
+    <div class="hearts" id="hearts" aria-hidden="true"></div>
+
+    <!-- hint while the cat walks in -->
+    <p class="hint" id="hint">tap anywhere to continue</p>
+
+    <!-- the cat and the flower -->
+    <div class="cat-stage">
+      <div class="cat-mover" id="catMover">
+        <div class="cat-bob">
+
+          <!-- CAT (neon line art) -->
+          <svg class="cat" viewBox="0 0 260 300" aria-label="a little cat">
+            <!-- tail -->
+            <g class="amber">
+              <path d="M160,214 C208,222 212,164 178,158" />
+            </g>
+            <!-- body -->
+            <g class="amber">
+              <path d="M100,150 C72,190 80,244 130,244 C180,244 188,190 160,150" />
+              <!-- feet -->
+              <path d="M102,242 q12,-18 24,-2" />
+              <path d="M134,242 q12,-16 24,0" />
+            </g>
+            <!-- head and ears -->
+            <g class="amber">
+              <path d="M92,96 L90,62 L104,34 L120,66 Q130,72 140,66 L156,34 L170,62 L168,96
+                       C168,128 150,148 130,148 C110,148 92,128 92,96 Z" />
+              <!-- whiskers -->
+              <path d="M96,110 L64,104 M96,116 L62,116 M96,122 L64,128" />
+              <path d="M164,110 L196,104 M164,116 L198,116 M164,122 L196,128" />
+              <!-- mouth -->
+              <path d="M130,122 Q122,130 114,125 M130,122 Q138,130 146,125" />
+            </g>
+            <!-- nose -->
+            <g class="rose-red">
+              <path d="M124,114 L136,114 L130,122 Z" />
+            </g>
+            <!-- eyes -->
+            <g class="green">
+              <circle cx="113" cy="100" r="7" />
+              <circle cx="147" cy="100" r="7" />
+              <path class="pupil" d="M113,96 L113,104 M147,96 L147,104" />
+            </g>
+          </svg>
+
+          <!-- ROSE (held, then dropped) -->
+          <svg class="rose" id="rose" viewBox="0 0 90 160" aria-label="a rose">
+            <!-- stem -->
+            <g class="green">
+              <path d="M45,70 C43,100 46,128 45,150" />
+              <path d="M45,104 c-14,-5 -18,-14 -7,-19 c7,7 9,14 7,19" />
+              <path d="M45,116 c14,-5 18,-14 7,-19 c-7,7 -9,14 -7,19" />
+            </g>
+            <!-- bloom -->
+            <g class="rose-red">
+              <path d="M45,48 m-15,0 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0" />
+              <path d="M37,50 c-4,-7 5,-13 11,-8" />
+              <path d="M49,41 c7,-2 12,6 7,12" />
+              <path d="M57,53 c3,7 -6,12 -12,8" />
+              <path d="M44,62 c-7,1 -12,-7 -7,-13" />
+              <path d="M45,48 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+            </g>
+          </svg>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- THE LETTER -->
+    <div class="letter" id="letter" role="dialog" aria-label="a letter for you">
+      <div class="letter-card">
+        <p class="to">Dear Zein,</p>
+        <p class="line">I made this tiny little world just for you.</p>
+        <p class="ask">Will you go out on a date with me again?</p>
+
+        <div class="choices" id="choices">
+          <button class="btn yes" id="yesBtn" type="button">
+            <span class="box">&#10003;</span> Yes
+          </button>
+          <button class="btn no" id="noBtn" type="button">
+            <span class="box"></span> No
+          </button>
+        </div>
+
+        <form class="name-form" id="nameForm">
+          <label for="nameInput">Yay! So, what is your name?</label>
+          <input id="nameInput" name="name" type="text" inputmode="text"
+                 autocomplete="off" placeholder="type your name" maxlength="40" />
+          <button class="btn send" id="sendBtn" type="submit">Send it</button>
+          <p class="err" id="err"></p>
+        </form>
+
+        <div class="done" id="done">
+          <p class="done-big">You just made my whole year.</p>
+          <p class="done-small">See you very soon, Zein.</p>
+        </div>
+
+        <p class="sign">from Abby</p>
+      </div>
+    </div>
+
+    <!-- tiny toast for the shy No button -->
+    <div class="toast" id="toast">catch me if you can</div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
